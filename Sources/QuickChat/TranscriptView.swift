@@ -8,11 +8,14 @@ struct TranscriptView: View {
     let exchanges: [ChatModel.Exchange]
     let source: ReplySource?
     let activity: ReplyActivity
+    let fontFamily: String
+    let fontSize: Int
     @State private var phase = TranscriptPhase.loading
     @State private var attempt = 0
 
     var body: some View {
-        TranscriptWebView(chatID: chatID, exchanges: exchanges, source: source, activity: activity, phase: $phase)
+        TranscriptWebView(chatID: chatID, exchanges: exchanges, source: source, activity: activity,
+                          fontFamily: fontFamily, fontSize: fontSize, phase: $phase)
             .id(attempt)
             .allowsHitTesting(phase == .visible && !exchanges.isEmpty)
             .accessibilityHidden(phase != .visible || exchanges.isEmpty)
@@ -39,6 +42,8 @@ private struct TranscriptWebView: NSViewRepresentable {
     let exchanges: [ChatModel.Exchange]
     let source: ReplySource?
     let activity: ReplyActivity
+    let fontFamily: String
+    let fontSize: Int
 
     @Binding var phase: TranscriptPhase
 
@@ -57,7 +62,8 @@ private struct TranscriptWebView: NSViewRepresentable {
     }
 
     func updateNSView(_ view: WKWebView, context: Context) {
-        context.coordinator.update(chatID: chatID, exchanges: exchanges, source: source, activity: activity)
+        context.coordinator.update(chatID: chatID, exchanges: exchanges, source: source, activity: activity,
+                                   fontFamily: fontFamily, fontSize: fontSize)
     }
 
     static func dismantleNSView(_ view: WKWebView, coordinator: Coordinator) {
@@ -74,6 +80,8 @@ private struct TranscriptWebView: NSViewRepresentable {
         private var chatID: UUID?
         private var turns: [[String: String]] = []
         private var liveText = ""
+        private var fontFamily = ChatAppearance.defaultFamily
+        private var fontSize = ChatAppearance.defaultSize
         private var ready = false
         private var dirty = false
         private var turnsDirty = true
@@ -116,7 +124,13 @@ private struct TranscriptWebView: NSViewRepresentable {
             view = nil
         }
 
-        func update(chatID: UUID, exchanges: [ChatModel.Exchange], source: ReplySource?, activity: ReplyActivity) {
+        func update(chatID: UUID, exchanges: [ChatModel.Exchange], source: ReplySource?, activity: ReplyActivity,
+                    fontFamily: String, fontSize: Int) {
+            if self.fontFamily != fontFamily || self.fontSize != fontSize {
+                self.fontFamily = fontFamily
+                self.fontSize = fontSize
+                dirty = true
+            }
             if self.chatID != chatID {
                 self.chatID = chatID
                 turnsDirty = true
@@ -186,14 +200,15 @@ private struct TranscriptWebView: NSViewRepresentable {
             let hasContent = !turns.isEmpty
             let awaitPaint = hasContent && view.alphaValue == 0
             view.callAsyncJavaScript("""
-                const updated = window.updateTranscript(chatID, turns, liveText);
+                const updated = window.updateTranscript(chatID, turns, liveText, fontFamily, fontSize);
                 if (updated && awaitPaint) {
                     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
                 }
                 return updated;
                 """,
                                      arguments: ["chatID": sentChatID?.uuidString ?? "", "turns": turnPayload,
-                                                 "liveText": liveText, "awaitPaint": awaitPaint],
+                                                 "liveText": liveText, "awaitPaint": awaitPaint,
+                                                 "fontFamily": fontFamily, "fontSize": fontSize],
                                      in: nil, in: .page) { [weak self] result in
                 guard let self, self.view != nil else { return }
                 self.sending = false

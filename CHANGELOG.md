@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.0
+
+- Get app updates from the Quick Chat menu bar. Quick Chat checks for new releases and offers to install them.
+- Resize chat text with **⌘+**, **⌘−**, or **⌘** and scroll. Choose a chat font in **Settings → Appearance**. Helvetica is the default.
+- Type `/resume` and press Enter to open chat history. Use the arrow keys to choose a conversation and Enter to resume it.
+
+## 1.3.1
+
+- Render display equations next to prose in Markdown replies, including when a streamed equation closes after the surrounding text arrives.
+
 ## 1.3.0
 
 - Render LaTeX math in Markdown replies with bundled KaTeX. Use `$…$` or `\(…\)` inline and `$$…$$` or `\[…\]` on their own lines for display equations.

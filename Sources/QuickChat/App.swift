@@ -1,4 +1,5 @@
 import AppKit
+import Sparkle
 import SwiftUI
 
 @main
@@ -33,9 +34,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var panel: QuickChatPanel?
     private var settingsWindow: NSWindow?
     private var statusItem: NSStatusItem?
+    private var updaterController: SPUStandardUpdaterController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        if Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") != nil {
+            updaterController = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+        }
         buildMainMenu()
         buildPanel()
         buildStatusItem()
@@ -194,6 +199,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let settings = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
+        addUpdateItem(to: menu)
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Quick Chat", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
@@ -219,6 +225,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let settings = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
         settings.target = self
         appMenu.addItem(settings)
+        addUpdateItem(to: appMenu)
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Quit Quick Chat", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appMenuItem.submenu = appMenu
@@ -237,6 +244,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         mainMenu.addItem(editMenuItem)
 
         NSApp.mainMenu = mainMenu
+    }
+
+    private func addUpdateItem(to menu: NSMenu) {
+        guard let updaterController else { return }
+        let item = NSMenuItem(title: "Check for Updates…",
+                              action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)), keyEquivalent: "")
+        item.target = updaterController
+        menu.addItem(item)
     }
 
     // MARK: - Screen placement
@@ -280,16 +295,44 @@ private struct ChatShell: View {
 private struct SettingsView: View {
     let model: ChatModel
     @ObservedObject var shortcuts: ShortcutController
+    @AppStorage(ChatAppearance.fontFamilyKey) private var fontFamily = ChatAppearance.defaultFamily
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 AccountSettingsView(model: model)
+                appearanceSection
                 shortcutSection
             }
             .padding(24)
         }
         .background(.regularMaterial)
+    }
+
+    private var appearanceSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Appearance", systemImage: "textformat")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color.accentColor)
+
+            Picker("Chat font", selection: Binding(
+                get: { ChatAppearance.availableFamily(fontFamily) },
+                set: { fontFamily = $0 }
+            )) {
+                ForEach(ChatAppearance.fontFamilies, id: \.self) { family in
+                    Text(family).tag(family)
+                }
+            }
+            .pickerStyle(.menu)
+
+            Text("Resize chat text with ⌘+ and ⌘−, or hold ⌘ and scroll.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))
+        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.primary.opacity(0.06)).allowsHitTesting(false) }
     }
 
     private var shortcutSection: some View {
