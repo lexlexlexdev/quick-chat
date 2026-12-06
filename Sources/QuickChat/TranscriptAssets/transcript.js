@@ -294,7 +294,10 @@
         document.scrollingElement.scrollTop = document.scrollingElement.scrollHeight;
     }
 
-    window.updateTranscript = function (nextChatID, updatedTurns, snapshot) {
+    let displayedFamily;
+    let displayedSize;
+
+    window.updateTranscript = function (nextChatID, updatedTurns, snapshot, fontFamily, fontSize) {
         const switched = chatID !== nextChatID;
         if (switched) {
             chatID = nextChatID;
@@ -306,6 +309,14 @@
         }
         const range = selectionRange();
         const following = switched || (!selecting && !range && atBottom());
+        if (fontFamily !== displayedFamily) {
+            displayedFamily = fontFamily;
+            document.body.style.setProperty("--chat-font-family", `"${CSS.escape(fontFamily)}"`);
+        }
+        if (fontSize !== displayedSize) {
+            displayedSize = fontSize;
+            document.body.style.setProperty("--chat-font-size", `${fontSize}px`);
+        }
         if (updatedTurns !== null) {
             turns = updatedTurns;
             for (const turn of turns) {

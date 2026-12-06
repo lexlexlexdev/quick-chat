@@ -280,16 +280,44 @@ private struct ChatShell: View {
 private struct SettingsView: View {
     let model: ChatModel
     @ObservedObject var shortcuts: ShortcutController
+    @AppStorage(ChatAppearance.fontFamilyKey) private var fontFamily = ChatAppearance.defaultFamily
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 AccountSettingsView(model: model)
+                appearanceSection
                 shortcutSection
             }
             .padding(24)
         }
         .background(.regularMaterial)
+    }
+
+    private var appearanceSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Appearance", systemImage: "textformat")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color.accentColor)
+
+            Picker("Chat font", selection: Binding(
+                get: { ChatAppearance.availableFamily(fontFamily) },
+                set: { fontFamily = $0 }
+            )) {
+                ForEach(ChatAppearance.fontFamilies, id: \.self) { family in
+                    Text(family).tag(family)
+                }
+            }
+            .pickerStyle(.menu)
+
+            Text("Resize chat text with ⌘+ and ⌘−, or hold ⌘ and scroll.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))
+        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.primary.opacity(0.06)).allowsHitTesting(false) }
     }
 
     private var shortcutSection: some View {

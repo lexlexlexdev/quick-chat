@@ -81,8 +81,8 @@ body {
     padding: 4px 16px 12px;
     box-sizing: border-box;
     color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
-    font-size: 14px;
+    font-family: var(--chat-font-family, Helvetica), sans-serif;
+    font-size: var(--chat-font-size, 14px);
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     -webkit-user-select: text;
@@ -331,7 +331,7 @@ body {
     padding: 4px 10px 10px;
     background-color: transparent;
     font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
-    font-size: 12px;
+    font-size: 0.86em;
     line-height: 1.5;
     tab-size: 4;
     -webkit-overflow-scrolling: touch;
@@ -462,7 +462,7 @@ body {
     border-radius: 8px;
     background-color: var(--fill-strong);
     color: var(--secondary);
-    font-size: 11px;
+    font-size: 0.79em;
     line-height: 1.45;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
